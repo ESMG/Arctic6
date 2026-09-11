@@ -537,6 +537,9 @@ SMAGORINSKY_AH = True           !   [Boolean] default = False
                                 ! If true, use a biharmonic Smagorinsky nonlinear eddy viscosity.
 SMAG_BI_CONST = 0.06            !   [nondim] default = 0.0
                                 ! The nondimensional biharmonic Smagorinsky constant, typically 0.015 - 0.06.
+OBC_SPECIFIED_STRAIN_BUG = False !   [Boolean] default = True
+                                ! If true, recover a bug that specified shear strain option at open boundaries
+                                ! cannot be applied.
 
 ! === module MOM_vert_friction ===
 HMIX_FIXED = 0.9                !   [m]
