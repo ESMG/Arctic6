@@ -72,7 +72,7 @@ DT = 600.0                      !   [s]
                                 ! The (baroclinic) dynamics time step.  The time-step that is actually used will
                                 ! be an integer fraction of the forcing time-step (DT_FORCING in ocean-only mode
                                 ! or the coupling timestep in coupled mode.)
-DT_THERM = 1800.0               !   [s] default = 600.0
+DT_THERM = 900.0                !   [s] default = 600.0
                                 ! The thermodynamic time step. Ideally DT_THERM should be an integer multiple of
                                 ! DT and of DT_TRACER_ADVECT and less than the forcing or coupling time-step.
                                 ! However, if THERMO_SPANS_COUPLING is true, DT_THERM can be an integer multiple
@@ -82,7 +82,7 @@ THERMO_SPANS_COUPLING = False   !   [Boolean] default = False
                                 ! coupling timestep. The actual thermodynamic timestep that is used in this case
                                 ! is the largest integer multiple of the coupling timestep that is less than or
                                 ! equal to DT_THERM.
-DT_TRACER_ADVECT = 1800.0       !   [s] default = 1800.0
+DT_TRACER_ADVECT = 900.0        !   [s] default = 900.0
                                 ! The tracer advection time step. Ideally DT_TRACER_ADVECT should be an integer
                                 ! multiple of DT, less than DT_THERM, and less than the forcing or coupling
                                 ! time-step. However, if TRADV_SPANS_COUPLING is true, DT_TRACER_ADVECT can be
@@ -114,7 +114,7 @@ HFREEZE = -1.0                  !   [m] default = -1.0
 INTERPOLATE_P_SURF = False      !   [Boolean] default = False
                                 ! If true, linearly interpolate the surface pressure over the coupling time
                                 ! step, using the specified value at the end of the step.
-DTBT_RESET_PERIOD = 1800.0      !   [s] default = 1800.0
+DTBT_RESET_PERIOD = 900.0       !   [s] default = 900.0
                                 ! The period between recalculations of DTBT (if DTBT <= 0). If DTBT_RESET_PERIOD
                                 ! is negative, DTBT is set based only on information available at
                                 ! initialization.  If 0, DTBT will be set every dynamics time step. Values
@@ -387,15 +387,19 @@ OBC_RAD_VEL_WT = 0.3            !   [nondim] default = 0.3
                                 ! velocities. Valid values range from 0 to 1. This is only used if one of the
                                 ! open boundary segments is using Orlanski.
 OBC_TRACER_RESERVOIR_LENGTH_SCALE_OUT = 3000.0 !   [m] default = 0.0
-                                ! The length scale for updating the tracer reservoir toward the interior
-                                ! concentration where flow exits the domain: >0 relaxes over this distance, 0
-                                ! resets the reservoir to that concentration immediately, and <0 (infinite
-                                ! length scale) leaves the reservoir unchanged.  This applies to all tracers on
-                                ! every open boundary segment.
+                                ! An effective length scale for the tracer reservoir update when the flow is
+                                ! exiting the domain. If positive, the reservoir relaxes toward the interior
+                                ! concentration with this length scale. If zero (default), the length scale is
+                                ! truly zero: the reservoir is set instantly to the interior concentration on
+                                ! outflow. If negative, the length scale is effectively infinite: the reservoir
+                                ! is never updated on outflow.
 OBC_TRACER_RESERVOIR_LENGTH_SCALE_IN = 3000.0 !   [m] default = 0.0
-                                ! The length scale for updating the tracer reservoir toward the external OBC
-                                ! concentration where flow enters the domain, following the sign convention of
-                                ! OBC_TRACER_RESERVOIR_LENGTH_SCALE_OUT.
+                                ! An effective length scale for the tracer reservoir update when the flow is
+                                ! entering the domain. If positive, the reservoir relaxes toward the external
+                                ! OBC concentration with this length scale. If zero (default), the length scale
+                                ! is truly zero: the reservoir is set instantly to the external OBC
+                                ! concentration on inflow. If negative, the length scale is effectively
+                                ! infinite: the reservoir is never updated on inflow.
 OBC_THICKNESS_RESERVOIR_LENGTH_SCALE_OUT = 0.0 !   [m] default = 0.0
                                 ! An effective length scale for restoring the layer thickness at the boundaries
                                 ! to externally imposed values when the flow is exiting the domain.
@@ -618,6 +622,8 @@ USE_NW2_TRACERS = False         !   [Boolean] default = False
 OBC_VALUE_UPDATE_BUG = False    !   [Boolean] default = False
                                 ! If true, recover a bug that OBC segment data does not update if all segments
                                 ! use 'value' and none uses 'file'.
+USE_FILE_OBC = False            !   [Boolean] default = False
+                                ! If true, use external files for the open boundary.
 USE_TIDAL_BAY_OBC = False       !   [Boolean] default = False
                                 ! If true, use the tidal_bay open boundary.
 USE_KELVIN_WAVE_OBC = False     !   [Boolean] default = False
@@ -1476,6 +1482,11 @@ RHO_PGF_REF = 1035.0            !   [kg m-3] default = 1035.0
                                 ! The reference density that is subtracted off when calculating pressure
                                 ! gradient forces.  Its inverse is subtracted off of specific volumes when in
                                 ! non-Boussinesq mode.  The default is RHO_0.
+RHO_PGF_REF_BUG = False         !   [Boolean] default = False
+                                ! If true, recover a bug that RHO_0 (the mean seawater density in Boussinesq
+                                ! mode) and RHO_PGF_REF (the subtracted reference density in finite volume
+                                ! pressure gradient forces) are incorrectly interchanged in several instances in
+                                ! Boussinesq mode.
 TIDES_ANSWER_DATE = 99991231    ! default = 99991231
                                 ! The vintage of self-attraction and loading (SAL) and tidal forcing
                                 ! calculations.  Setting dates before 20230701 recovers old answers (Boussinesq
@@ -1596,7 +1607,7 @@ FRICTWORK_BUG = False           !   [Boolean] default = False
                                 ! If true, retain an answer-changing bug in calculating the FrictWork, which
                                 ! cancels the h in thickness flux and the h at velocity point. This is not
                                 ! recommended.
-OBC_SPECIFIED_STRAIN_BUG = False !   [Boolean] default = False
+OBC_SPECIFIED_STRAIN_BUG = True !   [Boolean] default = True
                                 ! If true, recover a bug that specified shear strain option at open boundaries
                                 ! cannot be applied.
 
@@ -1725,6 +1736,9 @@ VISC_REM_BT_WEIGHT_BUG = False  !   [Boolean] default = False
                                 ! If true, recover a bug in barotropic solver that uses an unnormalized weight
                                 ! function for vertical averages of baroclinic velocity and forcing. Default of
                                 ! this flag is set by VISC_REM_BUG.
+DTBT_RESTART_BUG = False        !   [Boolean] default = False
+                                ! If true, recover a bug where the barotropic timestep DTBT read from a restart
+                                ! file is immediately overridden by a recalculation on the first dynamics step.
 BAROTROPIC_TIDAL_SAL_BUG = False !   [Boolean] default = False
                                 ! If true, the tidal self-attraction and loading anomaly in the barotropic
                                 ! solver has the wrong sign, replicating a long-standing bug with a scalar
@@ -1799,9 +1813,6 @@ DTBT = -0.9                     !   [s or nondim] default = -0.98
                                 ! use 0, or a negative value gives the fraction of the stable value. Setting
                                 ! DTBT to 0 is the same as setting it to -0.98. The value of DTBT that will
                                 ! actually be used is an integer fraction of DT, rounding down.
-DTBT_RESTART_BUG = False        !   [Boolean] default = False
-                                ! If true, recover a bug where the barotropic timestep DTBT read from a restart
-                                ! file is immediately overridden by a recalculation on the first dynamics step.
 BT_USE_OLD_CORIOLIS_BRACKET_BUG = False !   [Boolean] default = False
                                 ! If True, use an order of operations that is not bitwise rotationally symmetric
                                 ! in the meridional Coriolis term of the barotropic solver.
