@@ -59,20 +59,18 @@ NJBLOCK = 1                     ! default = 1
 
 ! === module MOM_continuity_PPM ===
 CONTINUITY_NIBLOCK = 0          ! default = 0
-                                ! The i-direction block size used in the mass and volume flux calculations. the
-                                ! default 0 setting is dynamic and fits the full computational i-domain length.
+                                ! The i-direction block size used in the mass and volume flux calculations. A
+                                ! value of 0 uses the full computational i-domain extent.
 CONTINUITY_NJBLOCK = 1          ! default = 1
-                                ! The j-direction block size used in the mass and volume flux calculations. the
-                                ! default 0 setting is dynamic and fits the full computational j-domain length.
+                                ! The j-direction block size used in the mass and volume flux calculations. A
+                                ! value of 0 uses the full computational j-domain extent.
 CONTINUITY_NKBLOCK = 1          ! default = 1
                                 ! The k-direction block size used in PPM reconstruction edge value calculations.
-                                ! the default 0 setting is dynamic and fits the full vertical column.
+                                ! A value of 0 uses the full vertical column.
 CORIOLIS_ADV_NKBLOCK = 1        ! default = 1
-                                ! The k-direction block size used in Coriolis and momentum advection
-                                ! calculations. The default value of 1 uses single-layer blocks.
-HORVISC_NKBLOCK = 0             ! default = 0
-                                ! The k-direction block size used in horizontal viscosity calculations. The
-                                ! default 0 setting dynamically uses the full vertical column.
+                                ! advection calculations. A value of 0 uses the full vertical column.
+HORVISC_NKBLOCK = 0             ! default = 1
+                                ! advection calculations. A value of 0 uses the full vertical column.
 
 ! === module MOM_barotropic ===
 BT_USE_WIDE_HALOS = True        !   [Boolean] default = True
